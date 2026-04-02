@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Search</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { background: rgba(255,255,255,0.2); padding: 8px 16px; border: none; border-radius: 5px; color: white; cursor: pointer; }
+        .container { max-width: 1200px; margin: 40px auto; padding: 20px; }
+        .search-card { background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .search-form { display: flex; gap: 10px; align-items: flex-end; }
+        .form-group { flex: 1; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: bold; }
+        select, input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+        button { padding: 10px 30px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #5a67d8; }
+        .results-card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .customer-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; transition: background 0.2s; }
+        .customer-item:hover { background: #f9f9f9; }
+        .customer-name { font-weight: bold; color: #333; }
+        .customer-details { font-size: 14px; color: #666; margin-top: 5px; }
+        .no-results { text-align: center; padding: 40px; color: #999; }
+        h3 { margin-bottom: 20px; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Agent Support Portal</h2>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+    
+    <div class="container">
+        <div class="search-card">
+            <h3>Search Customers</h3>
+            <div class="search-form">
+                <div class="form-group">
+                    <label>Search Field</label>
+                    <select id="searchField">
+                        <option value="name">Name</option>
+                        <option value="surname">Surname</option>
+                        <option value="customer_id">Customer ID</option>
+                        <option value="email">Email</option>
+                        <option value="contact_no">Contact Number</option>
+                        <option value="address">Address</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Search Term</label>
+                    <input type="text" id="searchTerm" placeholder="Enter search term...">
+                </div>
+                <button onclick="searchCustomers()">Search</button>
+            </div>
+        </div>
+        
+        <div class="results-card">
+            <h3>Search Results</h3>
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const token = localStorage.getItem('agentToken');
+        
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+        
+        async function searchCustomers() {
+            const field = document.getElementById('searchField').value;
+            const term = document.getElementById('searchTerm').value;
+            
+            if (!term.trim()) {
+                alert('Please enter a search term');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/agent/search?q=${encodeURIComponent(term)}&field=${field}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Search failed');
+                }
+                
+                const customers = await response.json();
+                displayResults(customers);
+            } catch (error) {
+                console.error(error);
+                document.getElementById('results').innerHTML = '<div class="no-results">Error performing search</div>';
+            }
+        }
+        
+        function displayResults(customers) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (customers.length === 0) {
+                resultsDiv.innerHTML = '<div class="no-results">No customers found</div>';
+                return;
+            }
+            
+            resultsDiv.innerHTML = customers.map(customer => `
+                <div class="customer-item" onclick="viewCustomer(${customer.id})">
+                    <div class="customer-name">${customer.name} ${customer.surname}</div>
+                    <div class="customer-details">
+                        ID: ${customer.customer_id} | Email: ${customer.email} | Contact: ${customer.contact_no}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function viewCustomer(customerId) {
+            localStorage.setItem('selectedCustomerId', customerId);
+            window.location.href = 'customer-detail.html';
+        }
+        
+        function logout() {
+            localStorage.removeItem('agentToken');
+            window.location.href = 'login.html';
+        }
+        
+        // Allow Enter key to search
+        document.getElementById('searchTerm').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchCustomers();
+        });
+    </script>
+</body>
+</html>

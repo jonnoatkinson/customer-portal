@@ -1,0 +1,11 @@
+PORT=3000
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=customer_portal
+DB_USER=postgres
+DB_PASSWORD=yourpassword
+JWT_SECRET=your-super-secret-jwt-key-change-this
+JWT_RESET_SECRET=another-secret-key-for-password-reset
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASS=your-app-password
+FRONTEND_URL=http://localhost:8080

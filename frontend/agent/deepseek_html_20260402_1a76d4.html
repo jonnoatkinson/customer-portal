@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Details</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn, .back-btn { background: rgba(255,255,255,0.2); padding: 8px 16px; border: none; border-radius: 5px; color: white; cursor: pointer; margin-left: 10px; }
+        .container { max-width: 800px; margin: 40px auto; padding: 20px; }
+        .card { background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h3 { margin-bottom: 20px; color: #333; }
+        .info-group { margin-bottom: 15px; padding: 10px; background: #f9f9f9; border-radius: 5px; }
+        .info-label { font-weight: bold; color: #555; display: inline-block; width: 130px; }
+        .info-value { color: #333; }
+        .secure-field-box { background: #f0f0f0; padding: 20px; border-radius: 5px; margin-top: 10px; text-align: center; }
+        .hidden-field { color: #999; font-style: italic; }
+        button { background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #5a67d8; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; border-radius: 10px; padding: 30px; max-width: 500px; width: 90%; max-height: 80%; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .close-btn { cursor: pointer; font-size: 24px; color: #999; }
+        .secure-text-display { background: #f9f9f9; padding: 20px; border-radius: 5px; margin-top: 20px; white-space: pre-wrap; word-wrap: break-word; }
+        .loading { text-align: center; padding: 20px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Customer Details</h2>
+        <div>
+            <button class="back-btn" onclick="goBack()">Back to Search</button>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card" id="customerCard">
+            <div class="loading">Loading customer details...</div>
+        </div>
+    </div>
+
+    <!-- Modal for secure field -->
+    <div id="secureModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Secure Field Content</h3>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="secureContent" class="secure-text-display"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const token = localStorage.getItem('agentToken');
+        const customerId = localStorage.getItem('selectedCustomerId');
+        
+        if (!token || !customerId) {
+            window.location.href = 'search.html';
+        }
+        
+        async function loadCustomerDetails() {
+            try {
+                const response = await fetch(`${API_URL}/agent/customer/${customerId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to load');
+                }
+                
+                const customer = await response.json();
+                displayCustomerDetails(customer);
+            } catch (error) {
+                console.error(error);
+                document.getElementById('customerCard').innerHTML = '<div class="loading">Error loading customer details</div>';
+            }
+        }
+        
+        function displayCustomerDetails(customer) {
+            document.getElementById('customerCard').innerHTML = `
+                <h3>Customer Information</h3>
+                <div class="info-group">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value">${customer.name} ${customer.surname}</span>
+                </div>
+                <div class="info-group">
+                    <span class="info-label">Customer ID:</span>
+                    <span class="info-value">${customer.customer_id}</span>
+                </div>
+                <div class="info-group">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">${customer.email}</span>
+                </div>
+                <div class="info-group">
+                    <span class="info-label">Contact Number:</span>
+                    <span class="info-value">${customer.contact_no}</span>
+                </div>
+                <div class="info-group">
+                    <span class="info-label">Address:</span>
+                    <span class="info-value">${customer.address}</span>
+                </div>
+                <div class="info-group">
+                    <span class="info-label">Registered:</span>
+                    <span class="info-value">${new Date(customer.created_at).toLocaleDateString()}</span>
+                </div>
+                
+                <div class="secure-field-box">
+                    <div class="hidden-field">🔒 Secure Field [HIDDEN - Click button to view]</div>
+                    <button onclick="retrieveSecureField()">Retrieve Secure Field</button>
+                </div>
+            `;
+        }
+        
+        async function retrieveSecureField() {
+            const modal = document.getElementById('secureModal');
+            const secureContent = document.getElementById('secureContent');
+            
+            modal.style.display = 'flex';
+            secureContent.innerHTML = '<div class="loading">Retrieving secure field...</div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/agent/secure-field/${customerId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to retrieve');
+                }
+                
+                const result = await response.json();
+                
+                if (result.secure_text) {
+                    secureContent.innerHTML = result.secure_text;
+                } else {
+                    secureContent.innerHTML = '<em>No secure field content found for this customer.</em>';
+                }
+            } catch (error) {
+                console.error(error);
+                secureContent.innerHTML = '<span style="color: red;">Error retrieving secure field. Please try again.</span>';
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('secureModal').style.display = 'none';
+        }
+        
+        function goBack() {
+            window.location.href = 'search.html';
+        }
+        
+        function logout() {
+            localStorage.removeItem('agentToken');
+            localStorage.removeItem('selectedCustomerId');
+            window.location.href = 'login.html';
+        }
+        
+        loadCustomerDetails();
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('secureModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
